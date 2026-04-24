@@ -1,0 +1,68 @@
+{
+  "Sheet1_Required_Columns": {
+    "ISO Number": "Text \u2014 Primary key, unique per ISO line",
+    "BATCH": "Text \u2014 e.g. '1.Batch', '2.Batch', '3.Batch'",
+    "TR/SEI": "Text \u2014 'TR' or 'SEI' (Civil scope)",
+    "Mat. Type": "Text \u2014 material category (CARBON STEEL, PE etc)",
+    "Fluid Code": "Text \u2014 FW, PF, OD, SWS, VT, GHC etc",
+    "Line Number": "Number",
+    "Diam.": "Decimal \u2014 pipe diameter in inches",
+    "Route Type": "Text \u2014 EXACTLY: AG or UG",
+    "Eng. Status": "Text \u2014 EXACTLY: Current / Prev / Old",
+    "Official Edition": "Whole Number",
+    "OE Date": "Date \u2014 yyyy-mm-dd or Excel date serial",
+    "Spooler Name": "Text \u2014 Detailer name (VIJAY, ABEY etc) \u2014 merged by UPPERCASE",
+    "Supervisor Name": "Text \u2014 Checker/Supervisor name",
+    "On Hold": "Text \u2014 EXACTLY: Yes (capital Y) or blank for No",
+    "Mapped.OnHold": "Text \u2014 EXACTLY one of 4: Mapped.NoHold / NoMapped.NoHold / NoMapped.Hold / Mapped.Hold",
+    "WM Status": "Text \u2014 WM status string (used in Analytics page)",
+    "Check by Supervisor": "Text \u2014 'yes' or blank",
+    "Drawing Amended (Yes/No)": "Text \u2014 'Yes' or 'No'",
+    "WMOE": "Number \u2014 WMOE case code",
+    "MIR ISO": "Text \u2014 EXACTLY: Dispatched or Not Dispatched",
+    "Hold prefab": "Text \u2014 prefab hold flag or blank",
+    "Material Priority": "Text \u2014 priority group: SC_GT7, SC_GT8, top Priority1 etc",
+    "Shop/Construction Priority": "Text \u2014 fallback if Material Priority blank",
+    "Supervisor comments": "Text \u2014 free text",
+    "SUBCONTRACTOR": "Text \u2014 subcontractor name or blank"
+  },
+  "Value_Constraints": {
+    "Eng.Status": [
+      "Current",
+      "Prev",
+      "Old"
+    ],
+    "Mapped.OnHold": [
+      "Mapped.NoHold",
+      "NoMapped.NoHold",
+      "NoMapped.Hold",
+      "Mapped.Hold"
+    ],
+    "MIR ISO": [
+      "Dispatched",
+      "Not Dispatched"
+    ],
+    "Route Type": [
+      "AG",
+      "UG"
+    ],
+    "On Hold": [
+      "Yes",
+      "(blank for No)"
+    ]
+  },
+  "File_Naming": {
+    "convention": "OE{number}-WMOE{number}-{ProjectName}.xlsx",
+    "example": "OE19-WMOE011-VacaMuerta.xlsx",
+    "notes": "Dashboard auto-detects project code from OE## in filename"
+  },
+  "Dashboard_Pages": {
+    "All Projects": "Overview of all loaded projects \u2014 comparison charts",
+    "Dashboard": "Per-project KPIs + donuts + timeline + material/batch/fluid bars \u2014 click any chart to filter",
+    "Priority Report": "Priority groups computed live from Material Priority column \u2014 no REPORTS sheet needed",
+    "Per User Status": "Filter/search by user \u2014 single user detail or all-users comparison + weekly + monthly",
+    "ISO Register": "Filterable table \u2014 8 dropdowns + search \u2014 click Update to change revision status",
+    "Analytics": "WM Status, WMOE, Amended, Checked, Subcontractor",
+    "Upload": "Drop any .xlsx/.xls/.xlsb \u2014 auto-detects all columns and project code"
+  }
+}

@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Workfront Pipeline Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<div class="tb">
+  <div class="tb-logo">WF</div>
+  <span class="tb-brand">Workfront</span>
+  <div class="tb-pills" id="pillsContainer"></div>
+  <div class="tb-right">
+    <div class="sync-btn" id="syncBtn" onclick="triggerSync()">
+      <div class="dot" id="syncDot"></div>
+      <span id="syncLbl">Live</span>
+    </div>
+    <span class="tb-clock" id="tbClock"></span>
+    <button class="tb-upload-btn" onclick="showPage('upload')">+ Upload</button>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sb">
+  <div class="sb-hdr">
+    <div class="sb-ico" id="sbIcon">WF</div>
+    <div style="flex:1;min-width:0">
+      <div class="sb-name" id="sbName">All Projects</div>
+      <div class="sb-sub" id="sbSub">Overview</div>
+    </div>
+    <div class="sb-wmoe" id="sbWmoe">—</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="nav-grp">Overview</div>
+    <div class="ni active" id="ni-home" onclick="showPage('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>All Projects</span>
+    </div>
+    <div class="ni" id="ni-dash" onclick="showPage('dash')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Dashboard</span>
+    </div>
+    <div class="nav-grp">Reports</div>
+    <div class="ni" id="ni-priority" onclick="showPage('priority')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span>Priority Report</span>
+    </div>
+    <div class="ni" id="ni-users" onclick="showPage('users')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Per User Status</span>
+    </div>
+    <div class="nav-grp">Data</div>
+    <div class="ni" id="ni-register" onclick="showPage('register')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      <span>ISO Register</span>
+    </div>
+    <div class="ni" id="ni-analytics" onclick="showPage('analytics')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Analytics</span>
+    </div>
+    <div class="nav-grp">Admin</div>
+    <div class="ni" id="ni-upload" onclick="showPage('upload')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+      <span>Upload / Sync</span>
+    </div>
+  </nav>
+  <div class="sb-footer">Pipeline Dashboard v1.0<br>.xlsx · .xls · .xlsb</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <header class="page-hdr">
+    <span class="ph-title" id="pageTitle">Workfront Pipeline Intelligence</span>
+    <span class="ph-sub" id="pageSub"></span>
+    <span class="badge badge-blue" id="hdrRecs">—</span>
+    <span class="badge badge-org" id="hdrWmoe">WMOE —</span>
+    <button class="btn btn-ghost btn-sm" onclick="exportData()">&#11015; Export</button>
+  </header>
+  <div class="content">
+
+<!-- ══ HOME PAGE ══ -->
+<div class="page active" id="page-home">
+  <div class="sec">All Loaded Projects</div>
+  <div class="proj-grid" id="projGrid"></div>
+
+  <div class="sec">Cross-Project Comparison</div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Engineering Status — All Projects</div><div class="card-sub">Current / Prev / Old per project</div></div></div>
+      <div class="card-body" style="min-height:200px"><canvas id="c-home-eng"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Mapping Rate — All Projects</div></div></div>
+      <div class="card-body" style="min-height:200px"><canvas id="c-home-map"></canvas></div>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">On Hold by Project</div></div></div>
+      <div class="card-body" style="min-height:160px"><canvas id="c-home-hold"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Dispatch Status</div></div></div>
+      <div class="card-body" style="min-height:160px"><canvas id="c-home-disp"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Total ISOs</div></div></div>
+      <div class="card-body" style="min-height:160px"><canvas id="c-home-total"></canvas></div>
+    </div>
+  </div>
+  <div class="sec">All Detailers — Combined</div>
+  <div class="card">
+    <div class="card-h"><div><div class="card-title">Every Detailer Across All Projects</div><div class="card-sub">Click a bar to filter the ISO Register to that detailer</div></div></div>
+    <div class="card-body" style="min-height:230px"><canvas id="c-home-users" class="clickable"></canvas></div>
+  </div>
+</div>
+
+<!-- ══ DASHBOARD PAGE ══ -->
+<div class="page" id="page-dash">
+  <div class="kpi-grid" id="dashKpis"></div>
+  <div class="g3">
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Engineering Status</div></div></div>
+      <div class="card-body">
+        <div class="donut-wrap">
+          <div class="donut-canvas"><canvas id="c-eng"></canvas>
+            <div class="donut-center"><div class="donut-val" id="dc-eng-val">0</div><div class="donut-lbl">Total</div></div>
+          </div>
+          <div class="legend" id="leg-eng"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Mapping Status</div></div></div>
+      <div class="card-body">
+        <div class="donut-wrap">
+          <div class="donut-canvas"><canvas id="c-map"></canvas>
+            <div class="donut-center"><div class="donut-val" id="dc-map-val">0%</div><div class="donut-lbl">Mapped</div></div>
+          </div>
+          <div class="legend" id="leg-map"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Route Type</div></div></div>
+      <div class="card-body">
+        <div class="donut-wrap">
+          <div class="donut-canvas"><canvas id="c-route"></canvas>
+            <div class="donut-center"><div class="donut-val" id="dc-route-val">0</div><div class="donut-lbl">ISOs</div></div>
+          </div>
+          <div class="legend" id="leg-route"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="g21">
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Monthly Release Timeline (OE Date)</div><div class="card-sub">Click a bar to filter ISO Register to that month</div></div></div>
+      <div class="card-body" style="min-height:185px"><canvas id="c-timeline" class="clickable"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">MIR Dispatch</div></div></div>
+      <div class="card-body">
+        <div class="donut-wrap">
+          <div class="donut-canvas"><canvas id="c-mir"></canvas>
+            <div class="donut-center"><div class="donut-val" id="dc-mir-val">0</div><div class="donut-lbl">Dispatched</div></div>
+          </div>
+          <div class="legend" id="leg-mir"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Material Type</div><div class="card-sub">Click bar → filter register</div></div></div>
+      <div class="card-body" style="min-height:175px"><canvas id="c-mat" class="clickable"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Batch Distribution</div><div class="card-sub">Click bar → filter register</div></div></div>
+      <div class="card-body" style="min-height:175px"><canvas id="c-batch" class="clickable"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Fluid Code</div><div class="card-sub">Click bar → filter register</div></div></div>
+      <div class="card-body" style="min-height:175px"><canvas id="c-fluid" class="clickable"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PRIORITY PAGE ══ -->
+<div class="page" id="page-priority">
+  <div class="kpi-grid" id="prioKpis"></div>
+  <div class="card" style="margin-bottom:10px">
+    <div class="card-h">
+      <div><div class="card-title">Priority Summary — Computed from Sheet1</div>
+           <div class="card-sub" id="prio-sub"></div></div>
+      <div style="display:flex;gap:5px">
+        <span class="badge badge-blue" id="prio-tr">TR: —</span>
+        <span class="badge badge-pur" id="prio-civil">Civil: —</span>
+      </div>
+    </div>
+    <div class="card-body np">
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Priority Group</th>
+              <th class="n">Total</th>
+              <th class="n">Mapped</th>
+              <th class="n">Not Mapped</th>
+              <th class="n">On Hold</th>
+              <th class="n">Dispatched</th>
+              <th class="n">Not Disp.</th>
+              <th class="n">Current</th>
+              <th class="n">Prev</th>
+              <th class="n">Old</th>
+              <th class="n">Map Rate</th>
+            </tr>
+          </thead>
+          <tbody id="prioTbl"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Priority: Total vs Mapped</div><div class="card-sub">Active priorities only — click bar to filter</div></div></div>
+      <div class="card-body" style="min-height:220px"><canvas id="c-prio-bar" class="clickable"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Mapping Rate % per Priority</div></div></div>
+      <div class="card-body" style="min-height:220px"><canvas id="c-prio-rate"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ USERS PAGE ══ -->
+<div class="page" id="page-users">
+  <!-- Search/Filter Bar -->
+  <div class="filter-bar">
+    <span style="font-size:9px;font-weight:700;color:var(--t2)">Find User:</span>
+    <select id="uRoleFilter" onchange="applyUserFilter()">
+      <option value="">All Roles</option>
+      <option value="Detailer">Detailers Only</option>
+      <option value="Checker">Checkers Only</option>
+    </select>
+    <select id="uNameFilter" onchange="applyUserFilter()" style="min-width:160px">
+      <option value="">All Users</option>
+    </select>
+    <div class="filter-sep"></div>
+    <input class="srch" id="uSearch" placeholder="Search name…" oninput="applyUserFilter()">
+    <span class="chip" onclick="clearUserFilter()">✕ Clear</span>
+    <span id="uFilterCount" style="font-size:9px;color:var(--t2)"></span>
+  </div>
+
+  <!-- Single User Detail Panel (hidden by default) -->
+  <div id="singleUserPanel" style="display:none;margin-bottom:10px">
+    <div class="g3">
+      <div class="card">
+        <div class="card-h"><div><div class="card-title" id="su-name">User</div><div class="card-sub" id="su-role">Role</div></div>
+          <span class="badge badge-blue" id="su-total">0 ISOs</span></div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;text-align:center">
+            <div><div style="font-size:20px;font-weight:800;color:var(--grn)" id="su-cur">0</div><div style="font-size:8px;color:var(--t2);text-transform:uppercase">Current</div></div>
+            <div><div style="font-size:20px;font-weight:800;color:var(--org)" id="su-prv">0</div><div style="font-size:8px;color:var(--t2);text-transform:uppercase">Prev</div></div>
+            <div><div style="font-size:20px;font-weight:800;color:var(--red)" id="su-old">0</div><div style="font-size:8px;color:var(--t2);text-transform:uppercase">Old</div></div>
+          </div>
+          <div style="font-size:9px;color:var(--t2);margin-bottom:4px">Rate: <strong id="su-pct" style="color:var(--grn)">0%</strong> &nbsp; Mapped: <strong id="su-mapped">0</strong> &nbsp; Hold: <strong id="su-hold" style="color:var(--red)">0</strong></div>
+          <div class="prog-bg"><div class="prog-fill" id="su-bar" style="width:0%"></div></div>
+          <div style="margin-top:10px;text-align:center">
+            <button class="btn btn-acc btn-sm" onclick="viewUserISOs()">View This User's ISOs</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><div class="card-title">Eng. Status Breakdown</div></div></div>
+        <div class="card-body" style="min-height:140px"><canvas id="c-su-eng"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><div class="card-title">Monthly Output</div></div></div>
+        <div class="card-body" style="min-height:140px"><canvas id="c-su-mth"></canvas></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:10px">
+      <div class="card-h"><div><div class="card-title">Weekly Output</div><div class="card-sub" id="su-wk-sub"></div></div></div>
+      <div class="g2" style="padding:10px;gap:10px;margin-bottom:0">
+        <div class="tbl-wrap"><table id="su-wk-tbl" style="font-size:10.5px"></table></div>
+        <div style="min-height:120px"><canvas id="c-su-wk"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- All Users Panel -->
+  <div id="allUsersPanel">
+    <div class="sec">Detailers (Spoolers)</div>
+    <div class="user-grid" id="detGrid"></div>
+    <div class="sec">Checkers (Supervisors)</div>
+    <div class="user-grid" id="chkGrid"></div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-h"><div><div class="card-title">Detailer Comparison</div><div class="card-sub">Click bar to select user</div></div></div>
+        <div class="card-body" style="min-height:190px"><canvas id="c-det-bar" class="clickable"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><div class="card-title">Checker Comparison</div></div></div>
+        <div class="card-body" style="min-height:190px"><canvas id="c-chk-bar"></canvas></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:10px">
+      <div class="card-h"><div><div class="card-title">Monthly Output — All Detailers</div></div></div>
+      <div class="card-body" style="min-height:230px"><canvas id="c-mth-all"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Weekly Table always visible -->
+  <div class="sec">Weekly ISO Output</div>
+  <div class="card" style="margin-bottom:10px">
+    <div class="card-h"><div><div class="card-title">Weekly Output Table</div><div class="card-sub" id="wk-putdate"></div></div></div>
+    <div class="card-body np"><div class="tbl-wrap"><table id="wkTable"></table></div></div>
+  </div>
+
+  <!-- Full Table -->
+  <div class="card">
+    <div class="card-h"><div><div class="card-title">Full Per-User Status Table</div></div></div>
+    <div class="card-body np"><div class="tbl-wrap tall">
+      <table>
+        <thead><tr>
+          <th>User</th><th>Role</th><th class="n">Total</th>
+          <th class="n" style="color:var(--grn)">Current</th>
+          <th class="n" style="color:var(--org)">Prev</th>
+          <th class="n" style="color:var(--red)">Old</th>
+          <th class="n">Curr%</th><th class="n">Mapped</th><th class="n">Not Mapped</th>
+          <th class="n" style="color:var(--red)">On Hold</th>
+        </tr></thead>
+        <tbody id="userFullTbl"></tbody>
+      </table>
+    </div></div>
+  </div>
+</div>
+
+<!-- ══ ISO REGISTER PAGE ══ -->
+<div class="page" id="page-register">
+  <div class="filter-bar" id="regFilterBar">
+    <span style="font-size:9px;font-weight:700;color:var(--t2)">Filter:</span>
+    <select id="fEng" onchange="applyRegFilter()"><option value="">All Eng. Status</option></select>
+    <select id="fMat" onchange="applyRegFilter()"><option value="">All Material</option></select>
+    <select id="fRoute" onchange="applyRegFilter()"><option value="">All Route</option></select>
+    <select id="fMap" onchange="applyRegFilter()"><option value="">All Mapped</option></select>
+    <select id="fSpool" onchange="applyRegFilter()"><option value="">All Detailers</option></select>
+    <select id="fBatch" onchange="applyRegFilter()"><option value="">All Batches</option></select>
+    <select id="fFluid" onchange="applyRegFilter()"><option value="">All Fluids</option></select>
+    <select id="fMIR" onchange="applyRegFilter()"><option value="">All MIR</option><option>Not Dispatched</option><option>Dispatched</option></select>
+    <div class="filter-sep"></div>
+    <input class="srch" id="regSearch" placeholder="Search ISO…" oninput="applyRegFilter()">
+    <span class="chip" onclick="clearRegFilter()">✕ Clear</span>
+    <span id="regCount" style="font-size:9px;color:var(--t2)"></span>
+  </div>
+  <div class="card">
+    <div class="card-h">
+      <div><div class="card-title">ISO Line Register</div><div class="card-sub" id="regSub"></div></div>
+      <div style="display:flex;gap:5px;align-items:center">
+        <input class="srch" placeholder="Quick search…" oninput="quickSearch(this.value)" style="width:140px">
+        <button class="btn btn-ghost btn-sm" onclick="exportData()">⬇ Export</button>
+      </div>
+    </div>
+    <div class="card-body np">
+      <div class="tbl-wrap tall">
+        <table>
+          <thead><tr>
+            <th class="sort-col" onclick="sortReg('ISO Number')">ISO ↕</th>
+            <th class="sort-col" onclick="sortReg('BATCH')">Batch ↕</th>
+            <th>Fluid</th><th>Mat.</th><th>Diam.</th><th>Route</th>
+            <th class="sort-col" onclick="sortReg('Eng. Status')">Status ↕</th>
+            <th>Edition</th><th>Spooler</th><th>Checker</th>
+            <th>Mapped</th><th>Hold</th><th>MIR</th><th>Update</th>
+          </tr></thead>
+          <tbody id="regTbl"></tbody>
+        </table>
+      </div>
+    </div>
+    <div style="padding:6px 12px;border-top:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:var(--t3)">
+      <span id="regPgInfo">—</span>
+      <div style="display:flex;gap:4px">
+        <button class="btn btn-ghost btn-sm" id="regPrev" onclick="regChangePage(-1)">‹ Prev</button>
+        <span id="regPgLbl" style="padding:3px 5px;font-size:9.5px;color:var(--t2)"></span>
+        <button class="btn btn-ghost btn-sm" id="regNext" onclick="regChangePage(1)">Next ›</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ANALYTICS PAGE ══ -->
+<div class="page" id="page-analytics">
+  <div class="g2">
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">WM Status — Top 10</div><div class="card-sub">Click bar to filter register</div></div></div>
+      <div class="card-body" style="min-height:240px"><canvas id="c-wm" class="clickable"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">WMOE Case Codes</div><div class="card-sub">Click bar to filter register</div></div></div>
+      <div class="card-body" style="min-height:240px"><canvas id="c-wmoe" class="clickable"></canvas></div>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Drawing Amended</div></div></div>
+      <div class="card-body">
+        <div class="donut-wrap">
+          <div class="donut-canvas"><canvas id="c-amended"></canvas>
+            <div class="donut-center"><div class="donut-val" id="dc-amd-val">0%</div><div class="donut-lbl">Amended</div></div>
+          </div>
+          <div class="legend" id="leg-amd"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Check by Supervisor</div></div></div>
+      <div class="card-body">
+        <div class="donut-wrap">
+          <div class="donut-canvas"><canvas id="c-checked"></canvas>
+            <div class="donut-center"><div class="donut-val" id="dc-chk-val">0</div><div class="donut-lbl">Checked</div></div>
+          </div>
+          <div class="legend" id="leg-chk"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><div class="card-title">Subcontractor Split</div></div></div>
+      <div class="card-body" style="min-height:175px"><canvas id="c-sub"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ UPLOAD PAGE ══ -->
+<div class="page" id="page-upload">
+  <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+    <div class="icon">📂</div>
+    <div class="title">Upload Workfront Excel File</div>
+    <div class="hint">Supports .xlsx · .xls · .xlsb · Drop file or click to select</div>
+    <div class="hint" style="color:var(--acc);font-weight:700;margin-top:5px">Auto-detects project · Reads all columns · Updates all charts instantly</div>
+  </div>
+  <input type="file" id="fileInput" accept=".xlsx,.xls,.xlsb" style="display:none" onchange="handleFileUpload(this.files[0])">
+  <div class="prog-bar" id="uploadProg"><div class="prog-bar-fill" id="uploadBar"></div></div>
+  <div id="uploadStatus" style="font-size:11px;color:var(--t2);margin-bottom:10px"></div>
+
+  <div class="sec">Loaded Projects</div>
+  <div class="card">
+    <div class="card-h">
+      <div><div class="card-title">Project Manager</div></div>
+      <button class="btn btn-red btn-sm" onclick="removeSelected()">🗑 Remove</button>
+    </div>
+    <div class="card-body np">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th><input type="checkbox" id="chkAll" onchange="toggleAllChk(this)"></th>
+            <th>Project Name</th><th>Code</th><th>Records</th>
+            <th>Current%</th><th>Mapped%</th><th>Loaded</th>
+          </tr></thead>
+          <tbody id="projTbl"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+  </div><!-- /content -->
+</main>
+
+<!-- UPDATE STATUS MODAL -->
+<div class="overlay" id="updateModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-title">Update ISO Revision Status</span>
+      <button class="modal-cls" onclick="closeModal('updateModal')">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-iso-info" id="modalISOInfo">—</div>
+      <div class="fg"><label>Eng. Status (Revision)</label>
+        <select id="m-eng"><option>Current</option><option>Prev</option><option>Old</option></select></div>
+      <div class="fg"><label>Mapped Status</label>
+        <select id="m-map"><option>Mapped.NoHold</option><option>NoMapped.NoHold</option><option>NoMapped.Hold</option><option>Mapped.Hold</option></select></div>
+      <div class="fg"><label>On Hold</label>
+        <select id="m-hold"><option value="">No</option><option value="Yes">Yes</option></select></div>
+      <div class="fg"><label>MIR ISO</label>
+        <select id="m-mir"><option>Not Dispatched</option><option>Dispatched</option></select></div>
+      <div class="fg"><label>WM Status</label><input id="m-wm" type="text"></div>
+      <div class="fg"><label>Supervisor Comment</label><textarea id="m-comment"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('updateModal')">Cancel</button>
+      <button class="btn btn-grn btn-sm" onclick="saveStatus()">&#10003; Save Update</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastIcon"></span><span id="toastMsg"></span></div>
+
+  </div><!-- /content -->
+</main>
+
+<!-- UPDATE STATUS MODAL -->
+<div class="overlay" id="updateModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-title">Update ISO Revision Status</span>
+      <button class="modal-cls" onclick="closeModal('updateModal')">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-iso-info" id="modalISOInfo">—</div>
+      <div class="fg"><label>Eng. Status (Revision)</label>
+        <select id="m-eng"><option>Current</option><option>Prev</option><option>Old</option></select></div>
+      <div class="fg"><label>Mapped Status</label>
+        <select id="m-map"><option>Mapped.NoHold</option><option>NoMapped.NoHold</option><option>NoMapped.Hold</option><option>Mapped.Hold</option></select></div>
+      <div class="fg"><label>On Hold</label>
+        <select id="m-hold"><option value="">No</option><option value="Yes">Yes</option></select></div>
+      <div class="fg"><label>MIR ISO</label>
+        <select id="m-mir"><option>Not Dispatched</option><option>Dispatched</option></select></div>
+      <div class="fg"><label>WM Status</label><input id="m-wm" type="text"></div>
+      <div class="fg"><label>Supervisor Comment</label><textarea id="m-comment"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('updateModal')">Cancel</button>
+      <button class="btn btn-grn btn-sm" onclick="saveStatus()">&#10003; Save Update</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"><span id="toastIcon"></span><span id="toastMsg"></span></div>
+<script src="src/data.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
